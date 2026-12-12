@@ -15,26 +15,63 @@
     return d < 1 ? (1-d)**2 : 0;
   };
   const frame = document.createElement("canvas");
-  frame.width = PW;
-  frame.height = PH;
-  frame.className = "avatar-face-motion";
+  frame.width = W;
+  frame.height = H;
+  frame.className = "avatar-figure-canvas";
   frame.setAttribute("aria-hidden", "true");
-  for (const [name,n] of Object.entries({left:X/W,top:Y/H,width:PW/W,height:PH/H})) {
-    frame.style[name] = (n*100) + "%";
-  }
 
-  let ctx, source, output, weights, raf = 0, lastTime = 0, focused = false;
+  let ctx, source, originalPatch, output, weights, raf = 0, lastTime = 0, focused = false, warped = false;
+  const orbitField = button.parentElement;
   let pointer = null;
   const target = [0,0,0];
   const pose = [0,0,0];
+  // Remove only the backdrop connected to the photo perimeter.
+  // Foreground whites (the T-shirt, highlights and eye whites) are preserved.
+  function compositePortrait() {
+    const snapshot = ctx.getImageData(0,0,W,H), data = snapshot.data, count = W*H;
+    const visited = new Uint8Array(count), queue = new Int32Array(count);
+    let read=0, write=0;
+    function visit(i) {
+      if (visited[i]) return;
+      const k=i*4, r=data[k], g=data[k+1], b=data[k+2], lo=Math.min(r,g,b);
+      if (lo < ((i/W|0)>1055 ? 193 : 239) || Math.max(r,g,b)-lo>19) return;
+      visited[i]=1; queue[write++]=i;
+    }
+    for(let x=0;x<W;x++){visit(x);visit((H-1)*W+x);}
+    for(let y=1;y<H-1;y++){visit(y*W);visit(y*W+W-1);}
+    while(read<write) {
+      const i=queue[read++], x=i%W;
+      if(x>0) visit(i-1);
+      if(x<W-1) visit(i+1);
+      if(i>=W) visit(i-W);
+      if(i<count-W) visit(i+W);
+    }
+    function matte(k,a) {
+      for(let c=0;c<3;c++) data[k+c]=a ? clamp((data[k+c]-255*(1-a))/a,0,255) : 0;
+      data[k+3]=Math.round(a*255);
+    }
+    for(let i=0;i<count;i++){
+      const k=i*4;
+      if(visited[i]) {
+        const l=(data[k]+data[k+1]+data[k+2])/3;
+        matte(k, (i/W|0)>1055 ? clamp((247-l)/150,0,.38) : 0);
+      } else if (visited[i-1] || visited[i+1] || visited[i-W] || visited[i+W]) {
+        const l=Math.min(data[k],data[k+1],data[k+2]);
+        if(l>207 && Math.max(data[k],data[k+1],data[k+2])-l<20) matte(k,clamp((247-l)/47,.11,1));
+      }
+    }
+    ctx.putImageData(snapshot,0,0);
+  }
   function prepare() {
     if (source) return true;
     if (!image.complete || image.naturalWidth !== W || image.naturalHeight !== H) return false;
     try {
       ctx = frame.getContext("2d");
       if (!ctx) return false;
-      ctx.drawImage(image,-X,-Y);
-      source = ctx.getImageData(0,0,PW,PH).data;
+      ctx.drawImage(image,0,0);
+      compositePortrait();
+      originalPatch = ctx.getImageData(X,Y,PW,PH);
+      source = originalPatch.data;
       output = ctx.createImageData(PW,PH);
       weights = new Float32Array(N*5);
       for (let i=0;i<N;i++) {
@@ -46,8 +83,8 @@
         weights[k+3] = falloff(x,y,390,237,25,19);
         weights[k+4] = falloff(x,y,447,236,26,22);
       }
-      frame.hidden = true;
       art.append(frame);
+      art.classList.add("avatar-composited");
       return true;
     } catch (_) {
       return false; // The original portrait is always the fallback.
@@ -68,15 +105,18 @@
           const bottom=source[c+j]+u*(source[c+4+j]-source[c+j]);
           out[a+j]=top+v*(bottom-top);
         }
-        out[a+3]=255;
+        const aTop=source[b+3]+u*(source[b+7]-source[b+3]);
+        const aBottom=source[c+3]+u*(source[c+7]-source[c+3]);
+        out[a+3]=aTop+v*(aBottom-aTop);
       }
     }
-    ctx.putImageData(output,0,0);
+    ctx.putImageData(output,X,Y);
+    warped=true;
   }
   function tick(now) {
     raf=0;
     if (reduce.matches || !prepare()) return;
-    const mix = 1-Math.exp(-Math.min(lastTime?now-lastTime:16,64)/69);
+    const mix = 1-Math.exp(-Math.min(lastTime?now-lastTime:16,64)/104);
     lastTime=now;
     let moving=false;
     for(let i=0;i<3;i++) {
@@ -84,12 +124,18 @@
       if(Math.abs(d)>.005) {pose[i]+=d*mix; moving=true;}
       else pose[i]=target[i];
     }
+    const [x,y,smile]=pose;
+    art.style.setProperty("--look-x", (x*6).toFixed(2)+"px");
+    art.style.setProperty("--look-y", (y*4).toFixed(2)+"px");
+    art.style.setProperty("--turn-y", (x*12).toFixed(2)+"deg");
+    art.style.setProperty("--turn-x", (-y*7).toFixed(2)+"deg");
+    art.style.setProperty("--lean", (x*3.1).toFixed(2)+"deg");
+    orbitField.style.setProperty("--orbit-x", (x*13).toFixed(2)+"px");
+    orbitField.style.setProperty("--orbit-y", (y*9).toFixed(2)+"px");
     if (pose.every(v=>v===0)) {
-      frame.hidden=true;
-    } else {
-      render(...pose);
-      frame.hidden=false;
-    }
+      if(warped) ctx.putImageData(originalPatch,X,Y);
+      warped=false;
+    } else render(x,y,smile);
     if(moving) raf=requestAnimationFrame(tick);
     else lastTime=0;
   }
@@ -98,7 +144,7 @@
   }
   function aim() {
     if(reduce.matches || (pointer && document.querySelector("dialog[open]"))) return;
-    const rect=image.getBoundingClientRect();
+    const rect=button.getBoundingClientRect();
     if(rect.height>0 && rect.bottom>0 && rect.top<innerHeight && pointer) {
       const cx=rect.left+rect.width*.49, cy=rect.top+rect.height*.17;
       target[0]=Math.tanh((pointer.x-cx)/Math.max(96,rect.width*.56));
@@ -122,11 +168,17 @@
   addEventListener("scroll",aim,{passive:true});
   button.addEventListener("focus",()=>{focused=button.matches(":focus-visible");aim();});
   button.addEventListener("blur",()=>{focused=false;aim();});
-  image.addEventListener("load",()=>{if(pointer) aim();});
+  function start(){prepare();if(pointer) aim();}
+  image.addEventListener("load",start,{once:true});
+  if(image.complete) start();
   reduce.addEventListener("change",()=>{
     if(reduce.matches) {
       if(raf) cancelAnimationFrame(raf);
-      raf=0;lastTime=0;pose.fill(0);target.fill(0);frame.hidden=true;
+      raf=0;lastTime=0;pose.fill(0);target.fill(0);
+      if(warped) ctx.putImageData(originalPatch,X,Y);
+      warped=false;
+      for(const field of ["--look-x","--look-y","--turn-y","--turn-x","--lean"]) art.style.removeProperty(field);
+      for(const field of ["--orbit-x","--orbit-y"]) orbitField.style.removeProperty(field);
     } else aim();
   });
 })();

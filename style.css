@@ -18,3 +18,18 @@ header{position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.section,.proj
 .avatar-face-motion{position:absolute;display:block;pointer-events:none}
 .avatar-cursor-hint{display:none}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.avatar-cursor-hint{display:inline}}
+
+/* The JPEG stays intact; the hero canvas composites the clean silhouette. */
+.avatar-art{transform-origin:50% 71%;filter:drop-shadow(0 12px 11px #21384a29)}
+.avatar-art img{box-shadow:none}
+.avatar-art.avatar-composited img{opacity:0}
+.avatar-figure-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.portrait-button:hover{transform:none}
+.intro-art img,.about img{mix-blend-mode:multiply;border:0;border-radius:0}
+@keyframes avatar-drift{0%,100%{translate:0 1px}50%{translate:0 -4px}}
+@media(prefers-reduced-motion:no-preference){
+ .avatar-art.avatar-composited{transform:translate(var(--look-x,0px),var(--look-y,0px)) rotateY(var(--turn-y,0deg)) rotateX(var(--turn-x,0deg)) rotateZ(var(--lean,0deg));animation:avatar-drift 5.8s ease-in-out infinite}
+ .portrait-stage .d1{translate:var(--orbit-x,0px) var(--orbit-y,0px)}
+ .portrait-stage .d2{translate:calc(var(--orbit-x,0px) * -.56) calc(var(--orbit-y,0px) * -.65)}
+ .portrait-stage .d3{translate:calc(var(--orbit-x,0px) * .48) calc(var(--orbit-y,0px) * .78)}
+}
