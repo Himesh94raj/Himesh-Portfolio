@@ -7,8 +7,8 @@
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const W = 864, H = 1152;
-  // Coordinates are measured on the original portrait. Only this patch moves.
-  const X = 268, Y = 18, PW = 331, PH = 315, N = PW * PH;
+  // Coordinates are measured on the original portrait. Only the mouth moves for the hover smile; gaze stays fixed.
+  const X = 358, Y = 208, PW = 120, PH = 58, N = PW * PH;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const falloff = (x, y, cx, cy, rx, ry) => {
     const d = ((x-cx)/rx)**2 + ((y-cy)/ry)**2;
@@ -73,15 +73,11 @@
       originalPatch = ctx.getImageData(X,Y,PW,PH);
       source = originalPatch.data;
       output = ctx.createImageData(PW,PH);
-      weights = new Float32Array(N*5);
+      weights = new Float32Array(N*2);
       for (let i=0;i<N;i++) {
-        const x = X + i%PW, y = Y + (i/PW|0), k = i*5;
-        const edge = clamp(Math.min((x-X)/20,(X+PW-1-x)/20,(y-Y)/16,(Y+PH-1-y)/22),0,1);
-        weights[k] = edge*edge*(3-2*edge) * (1 - clamp((y-232)/106,0,1)**2);
-        weights[k+1] = falloff(x,y,395,192,16,15) + falloff(x,y,453,198,18,16);
-        weights[k+2] = falloff(x,y,389,162,32,16) + falloff(x,y,454,169,37,17);
-        weights[k+3] = falloff(x,y,390,237,25,19);
-        weights[k+4] = falloff(x,y,447,236,26,22);
+        const x=X+i%PW,y=Y+(i/PW|0);
+        weights[i*2]=falloff(x,y,390,237,25,19);
+        weights[i*2+1]=falloff(x,y,447,236,26,22);
       }
       art.append(frame);
       art.classList.add("avatar-composited");
@@ -90,15 +86,13 @@
       return false; // The original portrait is always the fallback.
     }
   }
-  function render(gx,gy,smile) {
-    const out = output.data, roll = gx * .029;
+  function render(smile) {
+    const out = output.data;
     for (let y=0,i=0;y<PH;y++) {
-      const dy = Y+y-188;
       for (let x=0;x<PW;x++,i++) {
-        const k=i*5, h=weights[k], eye=weights[k+1],
-          brow=weights[k+2], left=weights[k+3], right=weights[k+4], a=i*4;
-        const sx=clamp(x-h*(gx*8-roll*dy)-eye*gx*6.2+smile*(left-right)*3,0,PW-1.001);
-        const sy=clamp(y-h*(gy*6+roll*(X+x-430))-eye*gy*4.5+brow*(smile*3.6-gy*1.5)+smile*(left+right)*5.2,0,PH-1.001);
+        const left=weights[i*2], right=weights[i*2+1], a=i*4;
+        const sx=clamp(x+smile*(left-right)*3,0,PW-1.001);
+        const sy=clamp(y+smile*(left+right)*5.2,0,PH-1.001);
         const ix=sx|0, iy=sy|0, b=(iy*PW+ix)*4, c=b+PW*4, u=sx-ix, v=sy-iy;
         for(let j=0;j<3;j++) {
           const top=source[b+j]+u*(source[b+4+j]-source[b+j]);
@@ -132,10 +126,10 @@
     art.style.setProperty("--lean", (x*3.1).toFixed(2)+"deg");
     orbitField.style.setProperty("--orbit-x", (x*13).toFixed(2)+"px");
     orbitField.style.setProperty("--orbit-y", (y*9).toFixed(2)+"px");
-    if (pose.every(v=>v===0)) {
+    if (smile===0) {
       if(warped) ctx.putImageData(originalPatch,X,Y);
       warped=false;
-    } else render(x,y,smile);
+    } else render(smile);
     if(moving) raf=requestAnimationFrame(tick);
     else lastTime=0;
   }
@@ -151,7 +145,7 @@
       target[1]=Math.tanh((pointer.y-cy)/Math.max(85,rect.height*.27));
       const over=pointer.x>=rect.left && pointer.x<=rect.right &&
         pointer.y>=rect.top && pointer.y<=rect.bottom;
-      target[2]=over ? 1 : focused ? .72 : .14*Math.abs(target[0]);
+      target[2]=over ? 1 : focused ? .72 : 0;
     } else {
       target[0]=target[1]=0;
       target[2]=focused ? .72 : 0;

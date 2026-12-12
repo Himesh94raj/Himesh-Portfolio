@@ -25,7 +25,9 @@ header{position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.section,.proj
 .avatar-art.avatar-composited img{opacity:0}
 .avatar-figure-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .portrait-button:hover{transform:none}
-.intro-art img,.about img{mix-blend-mode:multiply;border:0;border-radius:0}
+.intro-art img{mix-blend-mode:multiply;border:0;border-radius:0}
+.about .about-headshot{aspect-ratio:1;object-fit:cover;display:block;border-radius:16px;border:1px solid #203d531f;box-shadow:0 12px 30px #21384a17}
+@media (max-width:690px){.about .about-headshot{width:min(52vw,190px)}}
 @keyframes avatar-drift{0%,100%{translate:0 1px}50%{translate:0 -4px}}
 @media(prefers-reduced-motion:no-preference){
  .avatar-art.avatar-composited{transform:translate(var(--look-x,0px),var(--look-y,0px)) rotateY(var(--turn-y,0deg)) rotateX(var(--turn-x,0deg)) rotateZ(var(--lean,0deg));animation:avatar-drift 5.8s ease-in-out infinite}
