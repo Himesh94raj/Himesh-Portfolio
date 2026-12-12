@@ -23,7 +23,6 @@
     pause.addEventListener("click",()=>{if(ticks===30)ticks=0;running=!running;intro();});
     id("intro-replay").addEventListener("click",()=>{ticks=0;running=!reduced.matches;intro();});
   }
-  const caseDialog=id("project-case");
   document.querySelectorAll(".work-group").forEach(group=>{
     const nav=[...group.querySelectorAll("aside a")], cards=[...group.querySelectorAll(".project")];
     function select(i) {
@@ -34,12 +33,5 @@
     window.addEventListener("hashchange",()=>{const i=cards.findIndex(c=>"#"+c.id===location.hash);if(i>=0)select(i);});
     nav.forEach((a,i)=>a.addEventListener("click",e=>{e.preventDefault();select(i);}));
     const foot=document.createElement("p");foot.className="group-counter";foot.textContent=cards.length+" "+(cards.length===1?"project":"projects");group.querySelector("aside").append(foot);
-    for(const card of cards){
-      const h=card.querySelector("h3"), cover=card.querySelector(".cover"), title=h.textContent, note=card.querySelector("details p");
-      const open=()=>{id("case-title").textContent=title;const dest=id("case-body");dest.replaceChildren();const desc=document.createElement("p");desc.textContent=card.querySelector(".card-body>p:not(.tag)").textContent;dest.append(desc);if(note){const n=document.createElement("p");n.textContent=note.textContent;dest.append(n);}for(const link of card.querySelectorAll(".links a"))dest.append(link.cloneNode(true));caseDialog.showModal();};
-      const label=document.createElement("button");label.type="button";label.className="project-name";label.textContent=title;label.addEventListener("click",open);h.replaceChildren(label);
-      const play=document.createElement("button");play.type="button";play.className="cover-action";const action=card.querySelector("[data-demo]");play.textContent=action?"Play interactive demo":"View project notes";play.setAttribute("aria-label",play.textContent+": "+title);
-      cover.removeAttribute("aria-hidden");[...cover.children].forEach(n=>n.setAttribute("aria-hidden","true"));cover.append(play);play.addEventListener("click",()=>action?action.click():open());
-    }
   });
 })();
