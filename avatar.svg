@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 455" role="img" aria-label="Original illustrated Mini Himesh avatar">
+<defs>
+<linearGradient id="back" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b4cbd5"/><stop offset="1" stop-color="#688da6"/></linearGradient>
+<linearGradient id="skin" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f2bc94"/><stop offset="1" stop-color="#b57054"/></linearGradient>
+<linearGradient id="coat" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#344a63"/><stop offset="1" stop-color="#101e36"/></linearGradient>
+<linearGradient id="hair" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#293441"/><stop offset="1" stop-color="#121925"/></linearGradient>
+</defs>
+<rect width="360" height="455" rx="16" fill="url(#back)"/><path d="M0 335 94 242l53 51 80-99 133 117v144H0Z" fill="#d5e0e3" opacity=".54"/><path d="M0 382l123-97 51 48 46-49 140 83v88H0Z" fill="#567d92" opacity=".37"/>
+<g stroke="#eff4ec" stroke-width="1" opacity=".72" fill="none"><circle cx="183" cy="199" r="133" stroke-dasharray="3 7"/><path d="M39 179h18m-9-9v18m251 93h23m-11-11v22"/><circle cx="293" cy="131" r="4"/></g>
+<ellipse cx="184" cy="407" rx="114" ry="15" fill="#34485d" opacity=".24"/>
+<path d="M62 414l6-71c3-27 18-49 45-59l45-16h50l46 16c26 10 41 32 44 59l5 71z" fill="url(#coat)"/>
+<path d="M155 265l-22 17 15 55 36 16 34-16 14-55-20-17z" fill="#ecb849"/><path d="M162 257v22c0 16 10 25 22 25 14 0 22-10 22-25v-22" fill="url(#skin)"/>
+<path d="M142 287l-10 23 19 31 21-28zm82 0 11 23-20 31-20-28z" fill="#f5ce67"/><path d="M166 323v48m31-48v48" stroke="#f6d680" stroke-linecap="round" stroke-width="3"/>
+<path d="M117 135c-12-48 16-83 60-88 49-5 82 22 78 66l-12 67H123Z" fill="url(#hair)"/>
+<path d="M128 169c-13-16-32-10-31 9 1 19 11 29 25 29zm111 0c14-16 32-10 31 9-1 19-11 29-25 29z" fill="#ba785a"/>
+<path d="M119 133c2-40 30-62 66-62 40 0 63 27 66 63l-4 58c-3 41-32 76-63 76-31 0-60-31-64-74z" fill="url(#skin)"/>
+<path d="M116 149c-12-45-3-73 23-91 10-7 25-12 39-13 43-4 73 16 81 50 4 20-3 48-10 60-4-29-22-30-29-55-16 18-53 23-78 24l-19 34z" fill="url(#hair)"/>
+<path d="M133 83c20-18 56-22 86-16" stroke="#607080" stroke-width="3" stroke-linecap="round" opacity=".47"/>
+<path d="M137 158c9-6 19-7 28-2m39 0c9-5 19-4 27 1" stroke="#492e2c" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path d="M136 176c8-6 19-7 28 0m38 0c8-6 20-6 28 0" stroke="#513b38" stroke-width="2.4" stroke-linecap="round" fill="none"/><ellipse cx="151" cy="177" rx="4" ry="6" fill="#262633"/><ellipse cx="216" cy="177" rx="4" ry="6" fill="#262633"/><path d="M183 178l-5 22 9 2m-21 20c10 8 23 8 35-1" fill="none" stroke="#895543" stroke-width="2.5" stroke-linecap="round"/><path d="M170 225c7 2 16 2 23-1" fill="none" stroke="#f8ded0" stroke-linecap="round" stroke-width="2"/>
+<path d="M99 342l-8 72m192-72 8 72" stroke="#536781" stroke-width="2" opacity=".58"/><rect x="226" y="347" width="24" height="14" rx="3" fill="#c5dce3"/><path d="M235 351l-3 3 3 3m7-6 3 3-3 3" fill="none" stroke="#365578" stroke-width="1.2"/>
+<path d="M256 58h15m-7-7v15M78 214h18m-9-9v18" stroke="#fff4cf" stroke-width="2" stroke-linecap="round"/><circle cx="87" cy="101" r="4" fill="#f2c75c"/><circle cx="272" cy="238" r="4" fill="#8a314f"/>
+</svg>
