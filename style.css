@@ -13,3 +13,8 @@ header{position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.section,.proj
 
 /* Keep the supplied full-length portrait visible in the intro. */
 .intro-art img{aspect-ratio:3/4;object-fit:contain;border-radius:8px}
+
+.avatar-art{position:relative;display:block;width:342px;max-width:100%;min-width:0}
+.avatar-face-motion{position:absolute;display:block;pointer-events:none}
+.avatar-cursor-hint{display:none}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.avatar-cursor-hint{display:inline}}
