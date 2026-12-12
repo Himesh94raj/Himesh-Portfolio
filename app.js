@@ -75,13 +75,3 @@ if(chapters.length) {
   chooseChapter("0");
   chapters.forEach(b=>b.addEventListener("click",()=>chooseChapter(b.dataset.chapter)));
 }
-const intro=document.getElementById("intro-line"), pause=document.getElementById("intro-pause");
-const introText=["Full-stack products","Applied machine learning","Systems & games"];
-let step=0, timer=null;
-function stopIntro(){clearInterval(timer);timer=null;pause.textContent="Play";}
-function playIntro(){if(timer)return;pause.textContent="Pause";timer=setInterval(()=>{step=(step+1)%introText.length;intro.textContent=introText[step];},2500);}
-if(intro&&pause) {
-  if(reduced.matches)stopIntro();else playIntro();
-  pause.addEventListener("click",()=>timer?stopIntro():playIntro());
-  document.getElementById("intro-replay").addEventListener("click",()=>{step=0;intro.textContent=introText[0];if(!reduced.matches){stopIntro();playIntro();}});
-}
