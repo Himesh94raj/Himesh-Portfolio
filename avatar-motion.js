@@ -22,6 +22,7 @@
 
   let ctx, source, originalPatch, output, weights, raf = 0, lastTime = 0, focused = false, warped = false;
   const orbitField = button.parentElement;
+  let turnLock = false;
   let pointer = null;
   const target = [0,0,0];
   const pose = [0,0,0];
@@ -109,7 +110,7 @@
   }
   function tick(now) {
     raf=0;
-    if (reduce.matches || !prepare()) return;
+    if (turnLock || reduce.matches || !prepare()) return;
     const mix = 1-Math.exp(-Math.min(lastTime?now-lastTime:16,64)/104);
     lastTime=now;
     let moving=false;
@@ -137,7 +138,7 @@
     if(!raf&&!reduce.matches) raf=requestAnimationFrame(tick);
   }
   function aim() {
-    if(reduce.matches || (pointer && document.querySelector("dialog[open]"))) return;
+    if(turnLock || reduce.matches || (pointer && document.querySelector("dialog[open]"))) return;
     const rect=button.getBoundingClientRect();
     if(rect.height>0 && rect.bottom>0 && rect.top<innerHeight && pointer) {
       const cx=rect.left+rect.width*.49, cy=rect.top+rect.height*.17;
@@ -175,60 +176,33 @@
       for(const field of ["--orbit-x","--orbit-y"]) orbitField.style.removeProperty(field);
     } else aim();
   });
-  // Side and rear views are separate transparent sprites. The original canvas
-  // supplies both front bookends, so the idle illustration never changes.
+  // Interpolate the turn offline. Playback uses one draw call per changed
+  // frame and never resamples facial pixels while the turn is in progress.
   const twirl = document.getElementById("twirl");
   if (!twirl) return;
+  const cols = 8, rows = 6, cellW = 264, cellH = 352, frameCount = cols*rows;
   const atlas = new Image();
-  atlas.src = "./mini-himesh-turn.webp";
-  const atlasReady = atlas.decode().then(()=>atlas.naturalWidth===1728 && atlas.naturalHeight===1152,()=>false);
-  let turning=false;
+  atlas.src = "./mini-himesh-twirl-smooth.webp";
+  const atlasReady = atlas.decode().then(()=>atlas.naturalWidth===cols*cellW && atlas.naturalHeight===rows*cellH,()=>false);
+  let turning=false, lastTurnFrame=-1;
   const turn = document.createElement("canvas");
-  turn.width=W;turn.height=H;
+  turn.width=384;turn.height=512;
   turn.className="avatar-turn-canvas";
   turn.setAttribute("aria-hidden","true");
   turn.hidden=true;
   art.append(turn);
   const spinCtx=turn.getContext("2d");
-  const TEMP=new Array(2).fill(null).map(()=>{
-    const c=document.createElement("canvas"); c.width=W;c.height=H;return c;
-  });
-  const tau=2*Math.PI;
-  function putView(g,view,stretch,x,bob) {
-    const width=W*stretch, at=(W-width)/2+x;
-    if(view===0) {
-      g.drawImage(frame,at,bob,width,H);
-    } else {
-      const i=view-1;
-      g.drawImage(atlas,(i%4)*432,(i/4|0)*576,432,576,at,bob,width,H);
-    }
-  }
   function drawTurn(t) {
-    const p=t*t*(3-2*t), slot=Math.min(7,Math.floor(p*8)), f=p*8-slot;
-    const next=(slot+1)%8, style=tau*p;
-    // Keep the eight silhouettes solid. Blend only near each handoff and
-    // gently change their width between views to suggest the intervening turn.
-    const blend=clamp((f-.43)/.14,0,1), s=blend*blend*(3-2*blend);
-    const dx=Math.sin(style)*10, bob=-Math.sin(Math.PI*t)*9;
-    spinCtx.clearRect(0,0,W,H);
-    if(s===0 || s===1) {
-      putView(spinCtx,s===0?slot:next,1-(s===0?f:1-f)*.14,dx,bob);
-    } else {
-      // Premultiplied additive compositing keeps translucent overlap from
-      // darkening or stacking like two painted cards.
-      for(let i=0;i<2;i++) {
-        const g=TEMP[i].getContext("2d");
-        g.clearRect(0,0,W,H);
-        putView(g,i===0?slot:next,1-(i===0?f:1-f)*.14,dx,bob);
-      }
-      spinCtx.save();
-      spinCtx.globalCompositeOperation="lighter";
-      spinCtx.globalAlpha=1-s;spinCtx.drawImage(TEMP[0],0,0);
-      spinCtx.globalAlpha=s;spinCtx.drawImage(TEMP[1],0,0);
-      spinCtx.restore();
-    }
-    const current=String(s<.5?slot:next);
-    if(art.dataset.turnView!==current) art.dataset.turnView=current;
+    const turnProgress=t*.77+t*t*(3-2*t)*.23;
+    const index=Math.min(frameCount-1,Math.floor(turnProgress*frameCount));
+    if(index===lastTurnFrame) return;
+    lastTurnFrame=index;
+    const y=-Math.sin(Math.PI*t)*2.6;
+    spinCtx.clearRect(0,0,turn.width,turn.height);
+    if(index===0) spinCtx.drawImage(frame,0,0,turn.width,turn.height);
+    else spinCtx.drawImage(atlas,(index%cols)*cellW,(index/cols|0)*cellH,cellW,cellH,0,y,turn.width,turn.height);
+    const angle=String(Math.round(index*8/frameCount)%8);
+    if(art.dataset.turnView!==angle) art.dataset.turnView=angle;
   }
   twirl.addEventListener("click",async()=>{
     if(turning) return;
@@ -247,13 +221,17 @@
       twirl.removeAttribute("aria-busy");
       return;
     }
+    turnLock=true;
+    if(raf) cancelAnimationFrame(raf);
+    raf=0;lastTime=0;
+    lastTurnFrame=-1;
     turn.hidden=false;
     drawTurn(0);
     art.classList.add("is-twirling");
     let started;
     function play(now) {
       if(started===undefined) started=now;
-      const t=Math.min(1,(now-started)/1220);
+      const t=Math.min(1,(now-started)/1240);
       if(t<1 && !reduce.matches){
         drawTurn(t);
         requestAnimationFrame(play);
@@ -263,7 +241,9 @@
       art.classList.remove("is-twirling");
       delete art.dataset.turnView;
       twirl.removeAttribute("aria-busy");
+      turnLock=false;
       turning=false;
+      aim();
     }
     requestAnimationFrame(play);
   });
