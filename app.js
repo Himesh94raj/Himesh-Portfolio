@@ -59,12 +59,6 @@ if (typeof tour.showModal === "function") {
 }
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-const twirl = document.getElementById("twirl");
-twirl?.addEventListener("click", () => {
-  const mini = document.getElementById("avatar-art");
-  mini.getAnimations().forEach(a=>a.cancel());
-  mini.animate(reduced.matches ? [{opacity:.7},{opacity:1}] : [{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"},{transform:"rotateY(360deg)"}], {duration:reduced.matches?150:770,easing:"ease-in-out"});
-});
 const chapters = [...document.querySelectorAll("[data-chapter]")];
 const panels = [...document.querySelectorAll(".career article")];
 function chooseChapter(selected) {

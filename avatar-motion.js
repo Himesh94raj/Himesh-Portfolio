@@ -175,4 +175,96 @@
       for(const field of ["--orbit-x","--orbit-y"]) orbitField.style.removeProperty(field);
     } else aim();
   });
+  // Side and rear views are separate transparent sprites. The original canvas
+  // supplies both front bookends, so the idle illustration never changes.
+  const twirl = document.getElementById("twirl");
+  if (!twirl) return;
+  const atlas = new Image();
+  atlas.src = "./mini-himesh-turn.webp";
+  const atlasReady = atlas.decode().then(()=>atlas.naturalWidth===1728 && atlas.naturalHeight===1152,()=>false);
+  let turning=false;
+  const turn = document.createElement("canvas");
+  turn.width=W;turn.height=H;
+  turn.className="avatar-turn-canvas";
+  turn.setAttribute("aria-hidden","true");
+  turn.hidden=true;
+  art.append(turn);
+  const spinCtx=turn.getContext("2d");
+  const TEMP=new Array(2).fill(null).map(()=>{
+    const c=document.createElement("canvas"); c.width=W;c.height=H;return c;
+  });
+  const tau=2*Math.PI;
+  function putView(g,view,stretch,x,bob) {
+    const width=W*stretch, at=(W-width)/2+x;
+    if(view===0) {
+      g.drawImage(frame,at,bob,width,H);
+    } else {
+      const i=view-1;
+      g.drawImage(atlas,(i%4)*432,(i/4|0)*576,432,576,at,bob,width,H);
+    }
+  }
+  function drawTurn(t) {
+    const p=t*t*(3-2*t), slot=Math.min(7,Math.floor(p*8)), f=p*8-slot;
+    const next=(slot+1)%8, style=tau*p;
+    // Keep the eight silhouettes solid. Blend only near each handoff and
+    // gently change their width between views to suggest the intervening turn.
+    const blend=clamp((f-.43)/.14,0,1), s=blend*blend*(3-2*blend);
+    const dx=Math.sin(style)*10, bob=-Math.sin(Math.PI*t)*9;
+    spinCtx.clearRect(0,0,W,H);
+    if(s===0 || s===1) {
+      putView(spinCtx,s===0?slot:next,1-(s===0?f:1-f)*.14,dx,bob);
+    } else {
+      // Premultiplied additive compositing keeps translucent overlap from
+      // darkening or stacking like two painted cards.
+      for(let i=0;i<2;i++) {
+        const g=TEMP[i].getContext("2d");
+        g.clearRect(0,0,W,H);
+        putView(g,i===0?slot:next,1-(i===0?f:1-f)*.14,dx,bob);
+      }
+      spinCtx.save();
+      spinCtx.globalCompositeOperation="lighter";
+      spinCtx.globalAlpha=1-s;spinCtx.drawImage(TEMP[0],0,0);
+      spinCtx.globalAlpha=s;spinCtx.drawImage(TEMP[1],0,0);
+      spinCtx.restore();
+    }
+    const current=String(s<.5?slot:next);
+    if(art.dataset.turnView!==current) art.dataset.turnView=current;
+  }
+  twirl.addEventListener("click",async()=>{
+    if(turning) return;
+    if(reduce.matches){
+      art.animate([{opacity:.85},{opacity:1}],{duration:160});
+      return;
+    }
+    turning=true;
+    twirl.setAttribute("aria-busy","true");
+    const ready=await atlasReady;
+    if(!ready || !spinCtx || !prepare() || reduce.matches){
+      if(!reduce.matches) {
+        art.animate([{rotate:"0deg"},{rotate:"-7deg"},{rotate:"7deg"},{rotate:"0deg"}],{duration:800,easing:"ease-in-out"});
+      }
+      turning=false;
+      twirl.removeAttribute("aria-busy");
+      return;
+    }
+    turn.hidden=false;
+    drawTurn(0);
+    art.classList.add("is-twirling");
+    let started;
+    function play(now) {
+      if(started===undefined) started=now;
+      const t=Math.min(1,(now-started)/1220);
+      if(t<1 && !reduce.matches){
+        drawTurn(t);
+        requestAnimationFrame(play);
+        return;
+      }
+      turn.hidden=true;
+      art.classList.remove("is-twirling");
+      delete art.dataset.turnView;
+      twirl.removeAttribute("aria-busy");
+      turning=false;
+    }
+    requestAnimationFrame(play);
+  });
 })();

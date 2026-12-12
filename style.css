@@ -35,3 +35,8 @@ header{position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.section,.proj
  .portrait-stage .d2{translate:calc(var(--orbit-x,0px) * -.56) calc(var(--orbit-y,0px) * -.65)}
  .portrait-stage .d3{translate:calc(var(--orbit-x,0px) * .48) calc(var(--orbit-y,0px) * .78)}
 }
+
+.avatar-turn-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.avatar-art.is-twirling{transform:none;animation-play-state:paused}
+.avatar-art.is-twirling .avatar-figure-canvas{visibility:hidden}
+.avatar-art.is-twirling .avatar-turn-canvas{filter:drop-shadow(0 1px 1px #ebba6659)}
